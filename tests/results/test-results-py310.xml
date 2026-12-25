@@ -1,1 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="0.589" timestamp="2026-08-31T14:15:20.150971-04:00" hostname="DESKTOP-M6SLT2P"><testcase classname="tests.unit_tests.test_main" name="test_main_succeeds" time="0.011" /></testsuite></testsuites>
