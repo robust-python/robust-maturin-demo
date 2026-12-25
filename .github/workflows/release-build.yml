@@ -1,10 +1,13 @@
+# .github/workflows/release-build.yml
+# Reusable release build, isolated smoke test, and bundle assembly workflow.
+
 name: Release Build
 
 on:
   workflow_call:
     inputs:
       ref:
-        description: Exact commit to build
+        description: Exact commit SHA to build
         required: true
         type: string
       artifact-prefix:

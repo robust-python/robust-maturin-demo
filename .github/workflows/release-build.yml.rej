@@ -1,0 +1,227 @@
+diff a/.github/workflows/release-build.yml b/.github/workflows/release-build.yml	(rejected hunks)
+@@ -16,47 +19,126 @@ permissions:
+   contents: read
+ 
+ jobs:
+-  build:
+-    name: Build ${{ matrix.name }}
++  build-python-sdist:
++    name: Build and Smoke-Test Python sdist
++    runs-on: ubuntu-24.04
++    steps:
++      - name: Check out the exact release commit
++        uses: actions/checkout@v7
++        with:
++          ref: ${{ inputs.ref }}
++          fetch-depth: 0
++
++      - name: Set up Rust
++        uses: dtolnay/rust-toolchain@stable
++
++      - name: Cache Rust dependencies
++        uses: Swatinem/rust-cache@v2
++        with:
++          workspaces: "rust/"
++
++      - name: Set up uv
++        uses: astral-sh/setup-uv@v6
++        with:
++          enable-cache: true
++
++      - name: Set up automation Python
++        uses: actions/setup-python@v5
++        with:
++          python-version: "3.10"
++
++      - name: Install minimum smoke-test Python
++        run: uv python install "3.10"
++
++      - name: Build and smoke-test source distribution
++        run: uv run --locked --only-group automation nox -s build-python-sdist -- --out-dir dist/sdist
++
++      - name: Upload checked source distribution
++        uses: actions/upload-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-sdist
++          path: dist/sdist/*.tar.gz
++          if-no-files-found: error
++          retention-days: 14
++
++  build-python-wheel:
++    name: Build and Smoke-Test ${{ matrix.case }}
+     runs-on: ${{ matrix.runner }}
+     strategy:
+       fail-fast: false
+       matrix:
+         include:
+-
+-          - name: source distribution
+-            runner: ubuntu-latest
+-            python: "3.14"
+-            artifact-kind: sdist
+-            command: uv run --locked nox -s build-release -- --kind sdist --out-dir dist
+-
+-          - name: Linux x86-64 abi3 wheel
+-            runner: ubuntu-latest
++          - case: linux-x64-abi3
++            runner: ubuntu-24.04
+             python: "3.10"
+-            artifact-kind: wheel
+-            command: uv run --locked nox -s build-release -- --kind wheel --target x86_64-unknown-linux-gnu --python ${{ matrix.python }} --out-dir dist
+-          - name: Linux ARM64 abi3 wheel
++            target: x86_64-unknown-linux-gnu
++          - case: linux-arm64-abi3
+             runner: ubuntu-24.04-arm
+             python: "3.10"
+-            artifact-kind: wheel
+-            command: uv run --locked nox -s build-release -- --kind wheel --target aarch64-unknown-linux-gnu --python ${{ matrix.python }} --out-dir dist
+-          - name: macOS x86-64 abi3 wheel
++            target: aarch64-unknown-linux-gnu
++          - case: macos-x64-abi3
+             runner: macos-15-intel
+             python: "3.10"
+-            artifact-kind: wheel
+-            command: uv run --locked nox -s build-release -- --kind wheel --target x86_64-apple-darwin --python ${{ matrix.python }} --out-dir dist
+-          - name: macOS ARM64 abi3 wheel
++            target: x86_64-apple-darwin
++          - case: macos-arm64-abi3
+             runner: macos-15
+             python: "3.10"
+-            artifact-kind: wheel
+-            command: uv run --locked nox -s build-release -- --kind wheel --target aarch64-apple-darwin --python ${{ matrix.python }} --out-dir dist
+-          - name: Windows x64 abi3 wheel
+-            runner: windows-latest
++            target: aarch64-apple-darwin
++          - case: windows-x64-abi3
++            runner: windows-2022
+             python: "3.10"
+-            artifact-kind: wheel
+-            command: uv run --locked nox -s build-release -- --kind wheel --target x86_64-pc-windows-msvc --python ${{ matrix.python }} --out-dir dist
++            target: x86_64-pc-windows-msvc
++    steps:
++      - name: Check out the exact release commit
++        uses: actions/checkout@v7
++        with:
++          ref: ${{ inputs.ref }}
++          fetch-depth: 0
+ 
++      - name: Set up Rust
++        uses: dtolnay/rust-toolchain@stable
++        with:
++          targets: ${{ matrix.target }}
++
++      - name: Cache Rust dependencies
++        uses: Swatinem/rust-cache@v2
++        with:
++          workspaces: "rust/"
++          key: ${{ matrix.target }}
++
++      - name: Set up uv
++        uses: astral-sh/setup-uv@v6
++        with:
++          enable-cache: true
++
++      - name: Set up automation Python
++        uses: actions/setup-python@v5
++        with:
++          python-version: "3.10"
++
++      - name: Install build and smoke-test Python
++        run: uv python install "${{ matrix.python }}"
++
++      - name: Install maximum abi3 smoke-test Python
++        run: uv python install "3.14"
++
++      - name: Build and smoke-test wheel
++        run: uv run --locked --only-group automation nox -s build-python-wheel -- --out-dir "dist/wheels/${{ matrix.case }}" --python "${{ matrix.python }}" --target "${{ matrix.target }}"
++
++      - name: Upload checked wheel
++        uses: actions/upload-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-wheel-${{ matrix.case }}
++          path: dist/wheels/${{ matrix.case }}/*.whl
++          if-no-files-found: error
++          retention-days: 14
+ 
++  release-bundle:
++    name: Assemble Verified Release Bundle
++    needs:
++      - build-python-sdist
++      - build-python-wheel
++    runs-on: ubuntu-24.04
+     steps:
+       - name: Check out the exact release commit
+         uses: actions/checkout@v7
+@@ -64,28 +146,59 @@ jobs:
+           ref: ${{ inputs.ref }}
+           fetch-depth: 0
+ 
++      - name: Set up uv
++        uses: astral-sh/setup-uv@v6
++        with:
++          enable-cache: true
++
+       - name: Set up Python
+         uses: actions/setup-python@v5
+         with:
+-          python-version: ${{ matrix.python }}
++          python-version: "3.10"
+ 
+-      - name: Set up uv
+-        uses: astral-sh/setup-uv@v6
++      - name: Download source distribution
++        uses: actions/download-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-sdist
++          path: dist/sdist
+ 
++      - name: Download wheel (linux-x64-abi3)
++        uses: actions/download-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-wheel-linux-x64-abi3
++          path: dist/wheels/linux-x64-abi3
+ 
+-      - name: Set up Rust
+-        uses: dtolnay/rust-toolchain@stable
++      - name: Download wheel (linux-arm64-abi3)
++        uses: actions/download-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-wheel-linux-arm64-abi3
++          path: dist/wheels/linux-arm64-abi3
++
++      - name: Download wheel (macos-x64-abi3)
++        uses: actions/download-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-wheel-macos-x64-abi3
++          path: dist/wheels/macos-x64-abi3
++
++      - name: Download wheel (macos-arm64-abi3)
++        uses: actions/download-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-wheel-macos-arm64-abi3
++          path: dist/wheels/macos-arm64-abi3
+ 
++      - name: Download wheel (windows-x64-abi3)
++        uses: actions/download-artifact@v4
++        with:
++          name: ${{ inputs.artifact-prefix }}-wheel-windows-x64-abi3
++          path: dist/wheels/windows-x64-abi3
+ 
+-      - name: Build and smoke-test the release artifact
+-        run: ${{ matrix.command }}
++      - name: Verify completeness and assemble release bundle
++        run: uv run --locked --only-group automation nox -s release-bundle -- --sdist-dir dist/sdist --wheels-dir dist/wheels --out-dir release-bundle --expected-sha "${{ inputs.ref }}" --expected-case linux-x64-abi3 --expected-case linux-arm64-abi3 --expected-case macos-x64-abi3 --expected-case macos-arm64-abi3 --expected-case windows-x64-abi3
+ 
+-      - name: Upload the checked artifact
++      - name: Upload verified release bundle
+         uses: actions/upload-artifact@v4
+         with:
+-          name: ${{ inputs.artifact-prefix }}-${{ strategy.job-index }}
+-          path: |
+-            dist/*.whl
+-            dist/*.tar.gz
++          name: ${{ inputs.artifact-prefix }}-bundle
++          path: release-bundle/
+           if-no-files-found: error
+-          retention-days: 7
++          retention-days: 14
