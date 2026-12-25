@@ -103,11 +103,11 @@ dependencies = [
 
 [[package]]
 name = "robust-maturin-demo-core"
-version = "0.0.0"
+version = "0.15.0"
 
 [[package]]
 name = "robust-maturin-demo-python"
-version = "0.0.0"
+version = "0.15.0"
 dependencies = [
  "pyo3",
  "robust-maturin-demo-core",
