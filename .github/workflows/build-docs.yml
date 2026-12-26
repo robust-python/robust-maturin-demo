@@ -33,6 +33,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "rust/"
+          key: docs-py3.14
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6

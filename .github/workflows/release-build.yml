@@ -36,6 +36,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "rust/"
+          key: sdist-py3.10
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
@@ -104,7 +105,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "rust/"
-          key: ${{ matrix.target }}
+          key: ${{ matrix.case }}
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6

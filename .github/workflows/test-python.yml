@@ -58,6 +58,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "rust/"
+          key: ${{ matrix.case }}
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6

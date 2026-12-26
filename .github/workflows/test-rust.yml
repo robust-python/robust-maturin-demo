@@ -35,7 +35,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "rust/"
-          key: msrv-1.83
+          key: msrv-1.83-py3.14
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
@@ -74,6 +74,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "rust/"
+          key: py3.14
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
