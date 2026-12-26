@@ -45,7 +45,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.14"
 
       - name: Run Rust MSRV tests
         run: uv run --locked --only-group automation nox -s test-rust-msrv
@@ -83,7 +83,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.14"
 
       - name: Run Rust workspace tests
         run: uv run --locked --only-group automation nox -s test-rust
